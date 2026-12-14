@@ -1,0 +1,97 @@
+const appEl = document.getElementById("app");
+const langSelect = document.getElementById("langSelect");
+const modeButtons = document.querySelectorAll(".mode-btn");
+const feedEl = document.getElementById("feed");
+const composerEl = document.getElementById("composer");
+const promptInput = document.getElementById("promptInput");
+const sendBtn = document.getElementById("sendBtn");
+
+let currentMode = "chat";
+
+const uiText = {
+  ku: {
+    dir: "rtl",
+    placeholder: "لێرە بنووسە...",
+    send: "ناردن",
+    you: "تۆ",
+    reply: (mode, prompt) =>
+      `دۆخی [${mode.toUpperCase()}] بە کوردی (سۆرانی) بۆ داواکارییەکەت تۆمار کرا: "${prompt}". بۆ کارکردنی ڕاستەقینە، APIـی دەق، وێنە، یان ڤیدیۆ لێرە ببەستەرەوە.`
+  },
+  en: {
+    dir: "ltr",
+    placeholder: "Write your prompt here...",
+    send: "Send",
+    you: "You",
+    reply: (mode, prompt) =>
+      `[${mode.toUpperCase()}] request logged in English: "${prompt}". Connect a text, image, or video API here for live generation.`
+  },
+  kmr: {
+    dir: "ltr",
+    placeholder: "Li vir binivîse...",
+    send: "Bişîne",
+    you: "Tu",
+    reply: (mode, prompt) =>
+      `Daxwaza [${mode.toUpperCase()}] bi Kurmancî hat tomarkirin: "${prompt}". Ji bo encama zindî API-ya nivîs, wêne, an vîdyoyê li vir girê bide.`
+  },
+  ar: {
+    dir: "rtl",
+    placeholder: "اكتب طلبك هنا...",
+    send: "إرسال",
+    you: "أنت",
+    reply: (mode, prompt) =>
+      `تم تسجيل طلب [${mode.toUpperCase()}] بالعربية: "${prompt}". اربط واجهة API للنصوص أو الصور أو الفيديو هنا للتشغيل الفعلي.`
+  }
+};
+
+function getConfig() {
+  return uiText[langSelect.value] || uiText.ku;
+}
+
+function applyLanguage() {
+  const cfg = getConfig();
+  appEl.setAttribute("dir", cfg.dir);
+  promptInput.placeholder = cfg.placeholder;
+  sendBtn.textContent = cfg.send;
+}
+
+modeButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    modeButtons.forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentMode = btn.dataset.mode || "chat";
+  });
+});
+
+langSelect.addEventListener("change", applyLanguage);
+
+function appendMessage(role, metaText, bodyText) {
+  const card = document.createElement("div");
+  card.className = `msg ${role}`;
+
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  meta.textContent = metaText;
+
+  const body = document.createElement("div");
+  body.className = "body";
+  body.textContent = bodyText;
+
+  card.append(meta, body);
+  feedEl.appendChild(card);
+  feedEl.scrollTop = feedEl.scrollHeight;
+}
+
+composerEl.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = promptInput.value.trim();
+  if (!text) return;
+
+  const cfg = getConfig();
+
+  appendMessage("user", `${cfg.you} • ${currentMode.toUpperCase()}`, text);
+  appendMessage("ai", "KRD AI", cfg.reply(currentMode, text));
+
+  promptInput.value = "";
+});
+
+applyLanguage();
