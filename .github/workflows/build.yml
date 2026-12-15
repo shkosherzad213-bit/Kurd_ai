@@ -1,0 +1,39 @@
+
+name: Build KRD AI APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Create Android project
+        run: |
+          flutter create --platforms=android --project-name krd_ai --org com.krdai /tmp/krd_ai
+          cp -r lib /tmp/krd_ai/
+          cp pubspec.yaml /tmp/krd_ai/
+
+      - name: Build APK
+        run: |
+          cd /tmp/krd_ai
+          flutter pub get
+          flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: KRD-AI-APK
+          path: /tmp/krd_ai/build/app/outputs/flutter-apk/app-release.apk
+          
