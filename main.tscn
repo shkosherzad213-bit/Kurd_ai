@@ -1,0 +1,33 @@
+
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://player.tscn" id="1"]
+
+[sub_resource type="BoxMesh" id="FloorMesh"]
+size = Vector3(12, 0.2, 12)
+
+[sub_resource type="BoxShape3D" id="FloorShape"]
+size = Vector3(12, 0.2, 12)
+
+[sub_resource type="BoxMesh" id="WallMesh"]
+size = Vector3(12, 4, 0.2)
+
+[node name="Main" type="Node3D"]
+
+[node name="Floor" type="StaticBody3D" parent="."]
+
+[node name="Mesh" type="MeshInstance3D" parent="Floor"]
+position = Vector3(0, -0.1, 0)
+mesh = SubResource("FloorMesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Floor"]
+position = Vector3(0, -0.1, 0)
+shape = SubResource("FloorShape")
+
+[node name="BackWall" type="MeshInstance3D" parent="."]
+position = Vector3(0, 2, -6)
+mesh = SubResource("WallMesh")
+
+[node name="Player" parent="." instance=ExtResource("1")]
+position = Vector3(0, 0.9, 3)
+  
