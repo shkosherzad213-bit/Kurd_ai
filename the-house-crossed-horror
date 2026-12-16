@@ -1,0 +1,112 @@
+package com.example.cursedhouse
+
+import android.annotation.SuppressLint
+import android.os.Bundle
+import android.view.View
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.EditText
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var webView: WebView
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        webView = WebView(this).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false
+            settings.allowFileAccess = true
+            settings.cacheMode = WebSettings.LOAD_DEFAULT
+            settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+
+            webViewClient = WebViewClient()
+            webChromeClient = WebChromeClient()
+
+            addJavascriptInterface(
+                AsiaCellBridge(this@MainActivity, this),
+                "AndroidBridge"
+            )
+
+            loadUrl("file:///android_asset/the_cursed_house_3d.html")
+        }
+
+        setContentView(webView)
+        hideSystemBars()
+    }
+
+    private fun hideSystemBars() {
+        window.decorView.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                or View.SYSTEM_UI_FLAG_FULLSCREEN
+                or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+        )
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideSystemBars()
+    }
+
+    override fun onBackPressed() {
+        if (webView.canGoBack()) {
+            webView.goBack()
+        } else {
+            super.onBackPressed()
+        }
+    }
+
+    override fun onDestroy() {
+        webView.destroy()
+        super.onDestroy()
+    }
+
+    class AsiaCellBridge(
+        private val activity: AppCompatActivity,
+        private val webView: WebView
+    ) {
+        @JavascriptInterface
+        fun requestAsiaCellTopUp(amountIqd: Int, provider: String, refillIndex: Int) {
+            activity.runOnUiThread {
+                val input = EditText(activity).apply {
+                    hint = "کۆد یان ژمارەی پشتڕاستکردنەوەی $amountIqd IQD ($provider)"
+                }
+
+                AlertDialog.Builder(activity)
+                    .setTitle("پڕکردنەوەی باتری — $amountIqd IQD ($provider)")
+                    .setMessage("داواکاریی پڕکردنەوەی ژمارە #$refillIndex. دوای ناردنی $amountIqd IQD بە $provider بۆ ژمارەی خۆت، کۆد/ئاماژەی پشتڕاستکردنەوە بنووسە:")
+                    .setView(input)
+                    .setPositiveButton("پشتڕاستکردنەوە") { _, _ ->
+                        val ref = input.text.toString().trim()
+                        if (ref.length >= 3) {
+                            sendResult(true, "Verified: $ref")
+                        } else {
+                            sendResult(false, "کۆدی پشتڕاستکردنەوە دروست نییە")
+                        }
+                    }
+                    .setNegativeButton("پاشگەزبوونەوە") { _, _ ->
+                        sendResult(false, "پڕکردنەوە هەڵوەشایەوە")
+                    }
+                    .setCancelable(false)
+                    .show()
+            }
+        }
+
+        private fun sendResult(approved: Boolean, message: String) {
+            val safeMsg = message.replace("'", "\\'")
+            val js = "if (window.onNativeAsiaCellResult) { window.onNativeAsiaCellResult($approved, '$safeMsg'); }"
+            webView.evaluateJavascript(js, null)
+        }
+    }
+}
